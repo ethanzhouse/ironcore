@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" id="manifest-link">
+<title>IronCore · 你的AI私教</title>
+<style>
+:root {
+  --bg: #000; --card: #0a0a0a; --card2: #111; --border: #1f1f1f;
+  --text: #fff; --sub: #888; --accent: #4ade80; --accent2: #22c55e;
+  --danger: #ef4444; --warn: #f59e0b; --blue: #60a5fa;
+  --radius: 16px; --gap: 14px; --nav-h: 68px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--font);
+  -webkit-tap-highlight-color:transparent;user-select:none;
+  display:flex;flex-direction:column;
+}
+
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:var(--gap);padding-bottom:calc(var(--nav-h) + var(--gap));}
+.page{display:none;animation:fadeIn .3s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Nav */
+nav{
+  position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);
+  background:rgba(5,5,5,.94);backdrop-filter:blur(24px);
+  border-top:1px solid var(--border);display:flex;z-index:100;
+}
+nav .tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;color:var(--sub);font-size:11px;cursor:pointer;transition:.2s;
+}
+nav .tab.active{color:var(--accent)}
+nav .tab.active::before{
+  content:'';position:absolute;top:0;width:24px;height:3px;
+  background:var(--accent);border-radius:0 0 3px 3px;
+}
+nav .tab{position:relative;padding-top:4px}
+nav .tab svg{width:22px;height:22px}
+
+/* Cards */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px;margin-bottom:var(--gap);
+  transition:.2s;
+}
+.card:active{transform:scale(.985)}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card-header h3{font-size:15px;font-weight:600}
+.badge{
+  font-size:10px;padding:4px 10px;border-radius:20px;
+  background:rgba(74,222,128,.15);color:var(--accent);font-weight:700;letter-spacing:.5px;
+}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:11px 22px;border-radius:12px;border:none;font-size:14px;
+  font-weight:600;cursor:pointer;transition:.18s;font-family:var(--font);
+}
+.btn-accent{background:var(--accent);color:#000;box-shadow:0 4px 20px rgba(74,222,128,.2)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-sm{padding:7px 16px;font-size:12px;border-radius:10px}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-ghost{background:transparent;color:var(--sub);padding:8px 14px}
+.btn:active{transform:scale(.95);opacity:.85}
+
+/* Inputs */
+input,textarea,select{
+  width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);
+  background:var(--card2);color:var(--text);font-size:14px;font-family:var(--font);
+  outline:none;transition:.2s;
+}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(74,222,128,.1)}
+label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px;margin-top:14px}
+label:first-of-type{margin-top:0}
+
+/* Exercise Row */
+.ex-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.ex-row:last-child{border-bottom:none}
+.ex-row .ex-name{flex:1;font-size:14px;font-weight:500}
+.ex-row .ex-input{width:52px;text-align:center;padding:8px 4px;font-size:13px}
+.ex-row .ex-del{color:var(--danger);cursor:pointer;padding:8px;font-size:16px;opacity:.6}
+.ex-row .ex-del:hover{opacity:1}
+
+/* Weekday Picker */
+.wd-btn{
+  padding:10px 14px;border-radius:10px;border:1px solid var(--border);
+  font-size:13px;cursor:pointer;transition:.2s;background:transparent;color:var(--sub);
+  font-family:var(--font);
+}
+.wd-btn.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700}
+
+/* Chat */
+#page-coach{display:none;flex-direction:column;padding-bottom:0}
+#page-coach.active{display:flex}
+.coach-chat-area{flex:1;overflow-y:auto;padding-bottom:80px}
+.chat-msg{margin-bottom:14px;max-width:88%;animation:msgIn .25s ease}
+.chat-msg.user{margin-left:auto}
+.chat-msg.assistant{margin-right:auto}
+.chat-msg .bubble{padding:12px 16px;border-radius:18px;font-size:14px;line-height:1.55}
+.chat-msg.user .bubble{background:var(--accent);color:#000;border-bottom-right-radius:6px}
+.chat-msg.assistant .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:6px}
+@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.chat-input-row{
+  position:sticky;bottom:0;padding:10px var(--gap);padding-bottom:max(10px, env(safe-area-inset-bottom));
+  background:rgba(0,0,0,.92);display:flex;gap:8px;z-index:50;
+}
+.chat-input-row input{flex:1}
+.chat-input-row .btn{padding:10px 18px}
+
+/* Avatar */
+.avatar-container{text-align:center;padding:8px 0 16px}
+.avatar{
+  width:80px;height:80px;border-radius:50%;margin:0 auto;
+  background:radial-gradient(circle at 35% 35%, #2a2a2a, #0a0a0a);
+  border:2px solid #222;position:relative;transition:.4s;
+  display:flex;align-items:center;justify-content:center;
+}
+.avatar .face{font-size:38px;transition:.2s}
+.avatar.thinking{
+  border-color:var(--accent);animation:avatarPulse 1.2s infinite;
+  box-shadow:0 0 30px rgba(74,222,128,.25);
+}
+.avatar.speaking{border-color:var(--accent2);box-shadow:0 0 25px rgba(34,197,94,.2)}
+@keyframes avatarPulse{
+  0%,100%{transform:scale(1);box-shadow:0 0 20px rgba(74,222,128,.2)}
+  50%{transform:scale(1.06);box-shadow:0 0 40px rgba(74,222,128,.35)}
+}
+.avatar-ring{
+  position:absolute;inset:-8px;border-radius:50%;border:1px solid transparent;
+  border-top-color:rgba(74,222,128,.3);animation:ringSpin 3s linear infinite;
+  opacity:0;transition:.4s;
+}
+.avatar.thinking .avatar-ring,.avatar.speaking .avatar-ring{opacity:1}
+@keyframes ringSpin{to{transform:rotate(360deg)}}
+.avatar-status{font-size:11px;color:var(--sub);margin-top:8px;transition:.2s}
+.avatar.thinking + .avatar-status{color:var(--accent)}
+
+/* Progress / Stats */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-card{
+  background:linear-gradient(135deg, var(--card) 0%, #0f0f0f 100%);
+  border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;
+}
+.stat-card .stat-val{font-size:30px;font-weight:700;color:var(--accent)}
+.stat-card .stat-label{font-size:11px;color:var(--sub);margin-top:4px}
+
+/* Plugins */
+.plugin-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:15px 0;border-bottom:1px solid var(--border);
+}
+.toggle{
+  width:50px;height:30px;border-radius:15px;background:#2a2a2a;
+  position:relative;cursor:pointer;transition:.25s;
+}
+.toggle.on{background:var(--accent)}
+.toggle::after{
+  content:'';width:24px;height:24px;border-radius:50%;background:#fff;
+  position:absolute;top:3px;left:3px;transition:.25s;
+}
+.toggle.on::after{left:23px}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.modal-overlay.show{display:flex}
+.modal{
+  background:var(--card);border-radius:var(--radius) var(--radius) 0 0;
+  width:100%;max-height:82vh;overflow-y:auto;padding:20px;
+  animation:slideUp .3s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal h2{font-size:18px;margin-bottom:18px}
+
+/* Misc */
+.section-title{
+  font-size:11px;color:var(--sub);text-transform:uppercase;
+  letter-spacing:2px;margin:20px 0 10px;font-weight:600;
+}
+.empty-state{text-align:center;padding:50px 20px;color:var(--sub)}
+.empty-state .icon{font-size:48px;margin-bottom:12px;opacity:.4}
+hr{border:none;border-top:1px solid var(--border);margin:18px 0}
+::-webkit-scrollbar{width:0}
+
+/* Motivational */
+.motiv-banner{
+  background:linear-gradient(135deg, rgba(74,222,128,.08) 0%, rgba(96,165,250,.05) 100%);
+  border:1px solid rgba(74,222,128,.12);border-radius:var(--radius);
+  padding:18px;margin-bottom:var(--gap);text-align:center;
+}
+.motiv-banner .quote{font-size:14px;font-weight:500;line-height:1.5}
+.motiv-banner .author{font-size:11px;color:var(--sub);margin-top:6px}
+
+/* Muscle tags */
+.muscle-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.muscle-tag{
+  padding:6px 14px;border-radius:20px;font-size:12px;
+  border:1px solid var(--border);cursor:pointer;transition:.2s;
+  background:transparent;color:var(--sub);font-family:var(--font);
+}
+.muscle-tag:hover,.muscle-tag.active{border-color:var(--accent);color:var(--accent);background:rgba(74,222,128,.06)}
+
+/* Glow effect for accent elements */
+.glow-text{color:var(--accent);text-shadow:0 0 20px rgba(74,222,128,.3)}
+
+@media(min-width:480px){
+  body{max-width:480px;margin:0 auto;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+  nav{max-width:480px;left:50%;transform:translateX(-50%)}
+  .chat-input-row{max-width:480px;left:50%;transform:translateX(-50%)}
+}
+</style>
+</head>
+<body>
+
+<main>
+  <!-- Plans -->
+  <div id="page-plans" class="page active">
+    <div class="motiv-banner" id="motiv-banner">
+      <div class="quote">"每次训练，都是对昨天的自己说：我可以更强"</div>
+      <div class="author">— IronCore</div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <h2 style="font-size:22px;font-weight:700">训练计划</h2>
+      <button class="btn btn-accent btn-sm" onclick="openPlanModal()">+ 新建</button>
+    </div>
+    <div id="plans-list"></div>
+    <div class="section-title">按部位筛选动作</div>
+    <div class="muscle-tags" id="muscle-filter"></div>
+    <div id="exercise-library"></div>
+  </div>
+
+  <!-- Log -->
+  <div id="page-log" class="page">
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:16px">训练记录</h2>
+    <div class="stat-grid" id="today-stats"></div>
+    <button class="btn btn-accent" style="width:100%;margin-top:14px" onclick="openLogModal()">+ 记录今日训练</button>
+    <div class="section-title">最近记录</div>
+    <div id="recent-logs"></div>
+  </div>
+
+  <!-- Coach -->
+  <div id="page-coach" class="page">
+    <div class="avatar-container">
+      <div class="avatar" id="coach-avatar">
+        <div class="avatar-ring"></div>
+        <span class="face">🦾</span>
+      </div>
+      <div class="avatar-status" id="avatar-status">随时为你解答训练问题</div>
+    </div>
+    <div class="coach-chat-area" id="coach-chat"></div>
+    <div class="chat-input-row">
+      <input id="coach-input" placeholder="问教练..." onkeydown="if(event.key==='Enter')sendCoachMsg()">
+      <button class="btn btn-accent btn-sm" onclick="sendCoachMsg()">发送</button>
+    </div>
+  </div>
+
+  <!-- Me -->
+  <div id="page-me" class="page">
+    <h2 style="font-size:22px;font-weight:700;margin-bottom:16px">我的</h2>
+    <div class="stat-grid" id="body-stats" style="margin-bottom:12px"></div>
+    <button class="btn btn-outline btn-sm" onclick="openBodyModal()">更新体测数据</button>
+    <div class="section-title">个性化插件</div>
+    <div id="plugin-list"></div>
+    <hr>
+    <div class="section-title">API 设置</div>
+    <div class="card">
+      <label>AI 供应商</label>
+      <select id="api-provider" onchange="onProviderChange()">
+        <option value="deepseek">DeepSeek</option>
+        <option value="anthropic">Anthropic (Claude)</option>
+      </select>
+      <label>API Key</label>
+      <input id="api-key" type="password" placeholder="sk-..." onchange="saveSettings()">
+      <label>API 地址</label>
+      <input id="api-base" onchange="saveSettings()">
+      <label>模型</label>
+      <select id="api-model" onchange="saveSettings()"></select>
+      <p style="font-size:11px;color:var(--sub);margin-top:8px">Key 只存你手机本地，不上传任何服务器</p>
+    </div>
+    <div class="section-title">数据管理</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-outline btn-sm" onclick="exportData()">导出</button>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('import-file').click()">导入</button>
+      <button class="btn btn-danger btn-sm" onclick="if(confirm('确认清除所有数据？')){localStorage.clear();location.reload()}">清空</button>
+    </div>
+    <input id="import-file" type="file" accept=".json" style="display:none" onchange="importData(event)">
+    <p style="font-size:11px;color:var(--sub);margin-top:16px;text-align:center">IronCore v2.0</p>
+  </div>
+</main>
+
+<nav>
+  <div class="tab active" data-page="plans" onclick="switchPage('plans')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    计划
+  </div>
+  <div class="tab" data-page="log" onclick="switchPage('log')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    记录
+  </div>
+  <div class="tab" data-page="coach" onclick="switchPage('coach')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    教练
+  </div>
+  <div class="tab" data-page="me" onclick="switchPage('me')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 00-16 0"/></svg>
+    我的
+  </div>
+</nav>
+
+<!-- Plan Modal -->
+<div class="modal-overlay" id="plan-modal">
+  <div class="modal">
+    <h2 id="plan-modal-title">新建计划</h2>
+    <input id="plan-name" placeholder="如「胸+三头」「拉日」「蹲日」">
+    <label>训练日</label>
+    <div id="weekday-picker" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"></div>
+    <label style="margin-top:14px">动作列表</label>
+    <div id="plan-exercises"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addExerciseToPlan()" style="margin-top:8px">+ 添加动作</button>
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <button class="btn btn-accent" style="flex:1" id="plan-save-btn" onclick="savePlan()">保存</button>
+      <button class="btn btn-outline" style="flex:1" onclick="closePlanModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log Modal -->
+<div class="modal-overlay" id="log-modal">
+  <div class="modal">
+    <h2>记录训练</h2>
+    <label>选择计划</label>
+    <select id="log-plan-select"><option value="">自由训练</option></select>
+    <label style="margin-top:14px">动作</label>
+    <div id="log-exercises"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addExerciseToLog()" style="margin-top:8px">+ 添加动作</button>
+    <label style="margin-top:14px">备注</label>
+    <textarea id="log-note" rows="2" placeholder="今天状态如何..."></textarea>
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <button class="btn btn-accent" style="flex:1" onclick="saveLog()">保存</button>
+      <button class="btn btn-outline" style="flex:1" onclick="closeLogModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- Body Modal -->
+<div class="modal-overlay" id="body-modal">
+  <div class="modal">
+    <h2>体测数据</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><label>体重 (kg)</label><input id="body-weight" type="number" step="0.1" placeholder="70"></div>
+      <div><label>体脂率 (%)</label><input id="body-fat" type="number" step="0.1" placeholder="15"></div>
+      <div><label>胸围 (cm)</label><input id="body-chest" type="number" step="0.1" placeholder="100"></div>
+      <div><label>臂围 (cm)</label><input id="body-arm" type="number" step="0.1" placeholder="35"></div>
+      <div><label>腰围 (cm)</label><input id="body-waist" type="number" step="0.1" placeholder="80"></div>
+      <div><label>大腿 (cm)</label><input id="body-thigh" type="number" step="0.1" placeholder="55"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <button class="btn btn-accent" style="flex:1" onclick="saveBodyData()">保存</button>
+      <button class="btn btn-outline" style="flex:1" onclick="closeBodyModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="ex-lib"></datalist>
+
+<script>
+// ============ STORE ============
+const D = {
+  get(k,d){try{const v=localStorage.getItem('fc_'+k);return v?JSON.parse(v):d}catch{return d}},
+  set(k,v){localStorage.setItem('fc_'+k,JSON.stringify(v))}
+};
+const WD = ['一','二','三','四','五','六','日'];
+const M_PARTS = ['胸','背','腿','肩','手臂','核心'];
+const M_EMOJI = {胸:'🏋️',背:'🔙',腿:'🦵',肩:'💪',手臂:'🤳',核心:'🎯'};
+const EX_LIB = [
+  {name:'杠铃卧推',part:'胸'},{name:'哑铃上斜卧推',part:'胸'},{name:'哑铃飞鸟',part:'胸'},{name:'绳索夹胸',part:'胸'},{name:'双杠臂屈伸',part:'胸'},{name:'俯卧撑',part:'胸'},
+  {name:'引体向上',part:'背'},{name:'杠铃划船',part:'背'},{name:'哑铃单臂划船',part:'背'},{name:'坐姿划船',part:'背'},{name:'高位下拉',part:'背'},{name:'硬拉',part:'背'},
+  {name:'深蹲',part:'腿'},{name:'腿举',part:'腿'},{name:'箭步蹲',part:'腿'},{name:'罗马尼亚硬拉',part:'腿'},{name:'腿弯举',part:'腿'},{name:'保加利亚分腿蹲',part:'腿'},
+  {name:'杠铃推举',part:'肩'},{name:'哑铃侧平举',part:'肩'},{name:'面拉',part:'肩'},{name:'阿诺德推举',part:'肩'},{name:'俯身飞鸟',part:'肩'},
+  {name:'杠铃弯举',part:'手臂'},{name:'锤式弯举',part:'手臂'},{name:'窄距卧推',part:'手臂'},{name:'绳索下压',part:'手臂'},{name:'EZ杆弯举',part:'手臂'},
+  {name:'平板支撑',part:'核心'},{name:'卷腹',part:'核心'},{name:'悬垂举腿',part:'核心'},{name:'俄罗斯转体',part:'核心'},{name:'死虫式',part:'核心'},
+];
+
+// ============ PAGES ============
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const page = document.getElementById('page-'+name);
+  page.classList.add('active');
+  if (name==='coach') document.getElementById('coach-input').focus();
+  document.querySelectorAll('nav .tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('[data-page="'+name+'"]').classList.add('active');
+}
+
+// ============ MOTIVATION ============
+const QUOTES = [
+  {q:'"每次训练，都是对昨天的自己说：我可以更强"',a:'IronCore'},
+  {q:'"疼痛是软弱离开身体的过程"',a:'US Marine Corps'},
+  {q:'"不要数日子，让日子有意义"',a:'Muhammad Ali'},
+  {q:'"坚持不是因为容易，而是因为值得"',a:'IronCore'},
+  {q:'"今天不想练，才是今天必须练的理由"',a:'IronCore'},
+];
+function refreshMotiv(){
+  const q = QUOTES[Math.floor(Math.random()*QUOTES.length)];
+  const el = document.getElementById('motiv-banner');
+  if(el) el.innerHTML = `<div class="quote">${q.q}</div><div class="author">— ${q.a}</div>`;
+}
+
+// ============ PLANS ============
+let editingPlanId = null;
+
+function renderPlans(){
+  const plans = D.get('plans',[]);
+  const el = document.getElementById('plans-list');
+  if (!plans.length){ el.innerHTML='<div class="empty-state"><div class="icon">📋</div>还没有训练计划<br><span style="font-size:12px">点击「新建」创建你的第一个计划</span></div>'; }
+  else el.innerHTML = plans.map((p,i)=>`
+    <div class="card" onclick="togglePlanDetail(${i})">
+      <div class="card-header">
+        <div><h3>${p.name}</h3><span style="font-size:11px;color:var(--sub)">${p.days.map(d=>'周'+WD[d]).join('·')}</span></div>
+        <span class="badge">${p.exercises.length}动作</span>
+      </div>
+      <div id="plan-detail-${i}" style="display:none">
+        ${p.exercises.map((ex,j)=>`<div class="ex-row"><span class="ex-name">${j+1}. ${ex.name}</span><span style="font-size:12px;color:var(--sub)">${ex.sets}×${ex.reps} ${ex.weight||''}</span></div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();editPlan(${i})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePlan(${i})">删除</button>
+        </div>
+      </div>
+    </div>`).join('');
+  renderLogPlanSelect();
+}
+function togglePlanDetail(i){const d=document.getElementById('plan-detail-'+i);d.style.display=d.style.display==='none'?'block':'none';}
+
+function openPlanModal(planIdx=null){
+  editingPlanId=planIdx;
+  document.getElementById('plan-modal-title').textContent=planIdx!==null?'编辑计划':'新建计划';
+  document.getElementById('plan-name').value='';
+  document.getElementById('plan-exercises').innerHTML='';
+  renderWeekdayPicker();
+  if(planIdx!==null){
+    const p=D.get('plans',[])[planIdx];
+    document.getElementById('plan-name').value=p.name;
+    document.querySelectorAll('#weekday-picker .wd-btn').forEach((b,i)=>{if(p.days.includes(i))b.classList.add('active')});
+    p.exercises.forEach(ex=>addExerciseToPlan(ex));
+  }
+  document.getElementById('plan-modal').classList.add('show');
+}
+function closePlanModal(){document.getElementById('plan-modal').classList.remove('show');editingPlanId=null;}
+
+function renderWeekdayPicker(){
+  document.getElementById('weekday-picker').innerHTML=WD.map((d,i)=>`<button class="wd-btn" data-day="${i}" onclick="this.classList.toggle('active')">${d}</button>`).join('');
+}
+
+function addExerciseToPlan(data=null){
+  const div=document.createElement('div');div.className='ex-row';
+  div.innerHTML=`<input placeholder="动作名" value="${data?.name||''}" list="ex-lib" style="flex:1;min-width:0"><input class="ex-input" placeholder="组" value="${data?.sets||''}"><input class="ex-input" placeholder="次" value="${data?.reps||''}"><input class="ex-input" placeholder="kg" value="${data?.weight||''}" style="width:48px"><span class="ex-del" onclick="this.parentElement.remove()">✕</span>`;
+  document.getElementById('plan-exercises').appendChild(div);
+}
+
+function savePlan(){
+  const name=document.getElementById('plan-name').value.trim();
+  if(!name)return alert('请输入计划名称');
+  const days=[...document.querySelectorAll('#weekday-picker .wd-btn.active')].map(b=>parseInt(b.dataset.day));
+  if(!days.length)return alert('请选择至少一天');
+  const exs=[...document.querySelectorAll('#plan-exercises .ex-row')].map(r=>{const i=r.querySelectorAll('input');return{name:i[0].value.trim(),sets:i[1].value,reps:i[2].value,weight:i[3].value}}).filter(e=>e.name);
+  if(!exs.length)return alert('请至少添加一个动作');
+  const plans=D.get('plans',[]);
+  if(editingPlanId!==null)plans[editingPlanId]={name,days,exercises:exs};else plans.push({name,days,exercises:exs});
+  D.set('plans',plans);closePlanModal();renderPlans();
+}
+function editPlan(i){openPlanModal(i)}
+function deletePlan(i){if(confirm('删除这个计划？')){const p=D.get('plans',[]);p.splice(i,1);D.set('plans',p);renderPlans()}}
+
+function renderExerciseLibrary(filterPart=null){
+  const parts = filterPart ? [filterPart] : M_PARTS;
+  document.getElementById('exercise-library').innerHTML=parts.map(part=>`
+    <div class="section-title">${M_EMOJI[part]} ${part}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+      ${EX_LIB.filter(e=>e.part===part).map(e=>`<span style="padding:7px 14px;background:var(--card2);border:1px solid var(--border);border-radius:20px;font-size:12px;cursor:pointer" onclick="quickAddExercise('${e.name}')">${e.name}</span>`).join('')}
+    </div>`).join('');
+}
+
+function quickAddExercise(name){
+  addExerciseToPlan({name,sets:'3',reps:'10',weight:''});
+  document.getElementById('plan-modal').scrollTo({top:9999,behavior:'smooth'});
+}
+
+function renderMuscleFilter(){
+  document.getElementById('muscle-filter').innerHTML=`
+    <button class="muscle-tag active" onclick="filterMuscle(null,this)">全部</button>
+    ${M_PARTS.map(p=>`<button class="muscle-tag" onclick="filterMuscle('${p}',this)">${M_EMOJI[p]} ${p}</button>`).join('')}
+  `;
+}
+function filterMuscle(part,el){
+  document.querySelectorAll('.muscle-tag').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderExerciseLibrary(part);
+}
+
+// ============ LOG ============
+function openLogModal(){
+  document.getElementById('log-exercises').innerHTML='';
+  document.getElementById('log-note').value='';
+  document.getElementById('log-modal').classList.add('show');
+}
+function closeLogModal(){document.getElementById('log-modal').classList.remove('show')}
+
+function addExerciseToLog(data=null){
+  const div=document.createElement('div');div.className='ex-row';
+  div.innerHTML=`<input placeholder="动作名" value="${data?.name||''}" list="ex-lib" style="flex:1;min-width:0"><input class="ex-input" placeholder="组" value="${data?.sets||''}"><input class="ex-input" placeholder="次" value="${data?.reps||''}"><input class="ex-input" placeholder="kg" value="${data?.weight||''}" style="width:48px"><span class="ex-del" onclick="this.parentElement.remove()">✕</span>`;
+  document.getElementById('log-exercises').appendChild(div);
+}
+
+function saveLog(){
+  const exs=[...document.querySelectorAll('#log-exercises .ex-row')].map(r=>{const i=r.querySelectorAll('input');return{name:i[0].value.trim(),sets:i[1].value,reps:i[2].value,weight:i[3].value}}).filter(e=>e.name);
+  if(!exs.length)return alert('请至少记录一个动作');
+  const logs=D.get('logs',[]);logs.unshift({date:new Date().toISOString(),exercises:exs,note:document.getElementById('log-note').value.trim()});
+  D.set('logs',logs.slice(0,200));closeLogModal();renderLogs();renderTodayStats();refreshMotiv();
+}
+
+function renderLogs(){
+  const logs=D.get('logs',[]);
+  const el=document.getElementById('recent-logs');
+  if(!logs.length){el.innerHTML='<div class="empty-state"><div class="icon">🏃</div>还没有训练记录</div>';return;}
+  el.innerHTML=logs.slice(0,30).map((l,i)=>`
+    <div class="card" onclick="toggleLogDetail(${i})">
+      <div class="card-header"><h3>${fmtDate(l.date)}</h3><span class="badge">${l.exercises.length}动作</span></div>
+      <div id="log-detail-${i}" style="display:none">
+        ${l.exercises.map(ex=>`<div class="ex-row"><span class="ex-name">${ex.name}</span><span style="font-size:12px;color:var(--sub)">${ex.sets}组×${ex.reps}次 ${ex.weight}kg</span></div>`).join('')}
+        ${l.note?`<p style="font-size:12px;color:var(--sub);margin-top:8px;font-style:italic">"${l.note}"</p>`:''}
+      </div>
+    </div>`).join('');
+}
+function toggleLogDetail(i){const d=document.getElementById('log-detail-'+i);d.style.display=d.style.display==='none'?'block':'none';}
+
+function renderTodayStats(){
+  const logs=D.get('logs',[]),today=new Date().toDateString();
+  const tl=logs.filter(l=>new Date(l.date).toDateString()===today);
+  const sets=tl.reduce((s,l)=>s+l.exercises.reduce((ss,ex)=>ss+(parseInt(ex.sets)||0),0),0);
+  const wl=logs.filter(l=>{const d=new Date(l.date),n=new Date();return d>=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay())}).length;
+  document.getElementById('today-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-val">${tl.length}</div><div class="stat-label">今日训练</div></div>
+    <div class="stat-card"><div class="stat-val">${sets}</div><div class="stat-label">今日组数</div></div>
+    <div class="stat-card"><div class="stat-val">${logs.length}</div><div class="stat-label">累计训练</div></div>
+    <div class="stat-card"><div class="stat-val">${wl}</div><div class="stat-label">本周训练</div></div>`;
+}
+
+function renderLogPlanSelect(){
+  const plans=D.get('plans',[]);
+  const sel=document.getElementById('log-plan-select');
+  sel.innerHTML='<option value="">自由训练</option>'+plans.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+  sel.onchange=function(){
+    if(this.value==='')return;
+    const p=plans[parseInt(this.value)];
+    document.getElementById('log-exercises').innerHTML='';
+    p.exercises.forEach(ex=>addExerciseToLog(ex));
+  };
+}
+function fmtDate(ds){const d=new Date(ds);return`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
+
+// ============ BODY ============
+function openBodyModal(){
+  const b=D.get('body',{});
+  ['weight','fat','chest','arm','waist','thigh'].forEach(k=>{document.getElementById('body-'+k).value=b[k]||''});
+  document.getElementById('body-modal').classList.add('show');
+}
+function closeBodyModal(){document.getElementById('body-modal').classList.remove('show')}
+function saveBodyData(){
+  const b={date:new Date().toISOString()};
+  ['weight','fat','chest','arm','waist','thigh'].forEach(k=>{b[k]=document.getElementById('body-'+k).value});
+  D.set('body',b);closeBodyModal();renderBodyStats();
+}
+function renderBodyStats(){
+  const b=D.get('body',{});
+  document.getElementById('body-stats').innerHTML=[
+    {l:'体重',v:b.weight||'--',u:'kg'},{l:'体脂率',v:b.fat||'--',u:'%'},
+    {l:'胸围',v:b.chest||'--',u:'cm'},{l:'臂围',v:b.arm||'--',u:'cm'},
+  ].map(i=>`<div class="stat-card"><div class="stat-val">${i.v}</div><div class="stat-label">${i.l} ${i.u}</div></div>`).join('');
+}
+
+// ============ COACH ============
+function setAvatarState(state){
+  const av=document.getElementById('coach-avatar');
+  const st=document.getElementById('avatar-status');
+  av.classList.remove('thinking','speaking');
+  if(state==='thinking'){av.classList.add('thinking');st.textContent='思考中...'}
+  else if(state==='speaking'){av.classList.add('speaking');st.textContent='教练回复中'}
+  else{st.textContent='随时为你解答训练问题'}
+}
+
+const PROVIDERS = {
+  deepseek: {base:'https://api.deepseek.com',model:'deepseek-chat',label:'DeepSeek'},
+  anthropic: {base:'https://api.anthropic.com',model:'claude-haiku-4-5-20251001',label:'Anthropic (Claude)'}
+};
+
+function onProviderChange(){
+  const p = document.getElementById('api-provider').value;
+  const cfg = PROVIDERS[p];
+  document.getElementById('api-base').value = cfg.base;
+  document.getElementById('api-base').placeholder = cfg.base;
+  const ms = document.getElementById('api-model');
+  if(p==='deepseek') ms.innerHTML = '<option value="deepseek-chat">DeepSeek Chat</option><option value="deepseek-reasoner">DeepSeek Reasoner</option>';
+  else ms.innerHTML = '<option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option><option value="claude-sonnet-4-6">Claude Sonnet 4.6</option>';
+  ms.value = cfg.model;
+  saveSettings();
+}
+
+async function sendCoachMsg(){
+  const input=document.getElementById('coach-input'),msg=input.value.trim();
+  if(!msg)return;
+  const s=D.get('settings',{});
+  if(!s.apiKey){appendMsg('assistant','请先在「我的」页面设置 API Key。');input.value='';return;}
+  appendMsg('user',msg);input.value='';appendMsg('assistant','...','thinking');setAvatarState('thinking');
+  try{
+    const plans=D.get('plans',[]),logs=D.get('logs',[]).slice(0,10),body=D.get('body',{});
+    const ctx=`你是 IronCore，一个专业的私人健身教练 AI。你热情、直接、有力量感，像真正的教练一样沟通。
+用户训练计划：${JSON.stringify(plans)}
+最近训练：${JSON.stringify(logs)}
+体测：${JSON.stringify(body)}
+根据用户问题给出具体建议。不要啰嗦，像真教练一样说话。用中文。`;
+    const provider = s.apiProvider || 'deepseek';
+    const base = s.apiBase || PROVIDERS[provider].base;
+    const model = s.apiModel || PROVIDERS[provider].model;
+
+    let resp, data;
+    if (provider === 'deepseek') {
+      resp = await fetch(base+'/v1/chat/completions',{
+        method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.apiKey},
+        body:JSON.stringify({model,max_tokens:1024,messages:[{role:'system',content:ctx},{role:'user',content:msg}]})
+      });
+      data = await resp.json();
+      document.querySelector('.msg-thinking')?.remove();
+      if(data.error) throw new Error(data.error.message);
+      setAvatarState('speaking');
+      appendMsg('assistant',data.choices[0].message.content);
+    } else {
+      resp = await fetch(base+'/v1/messages',{
+        method:'POST',headers:{'Content-Type':'application/json','x-api-key':s.apiKey,'anthropic-version':'2023-06-01'},
+        body:JSON.stringify({model,max_tokens:1024,system:ctx,messages:[{role:'user',content:msg}]})
+      });
+      data = await resp.json();
+      document.querySelector('.msg-thinking')?.remove();
+      if(data.error) throw new Error(data.error.message);
+      setAvatarState('speaking');
+      appendMsg('assistant',data.content[0].text);
+    }
+    setTimeout(()=>setAvatarState('idle'),1500);
+  }catch(e){
+    document.querySelector('.msg-thinking')?.remove();
+    setAvatarState('idle');appendMsg('assistant','请求失败：'+e.message);
+  }
+}
+
+function appendMsg(role,text,cls=''){
+  const div=document.createElement('div');div.className='chat-msg '+role+' '+(cls||'');
+  div.innerHTML=`<div class="bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  document.getElementById('coach-chat').appendChild(div);
+  div.scrollIntoView({behavior:'smooth'});
+}
+
+// ============ PLUGINS ============
+const PLUGINS=[
+  {id:'rest-timer',name:'组间休息计时器',desc:'训练时自动倒计时',def:true},
+  {id:'pr-tracker',name:'PR追踪',desc:'追踪每个动作的最高重量',def:true},
+  {id:'weekly-report',name:'周报总结',desc:'每周训练数据汇总',def:true},
+  {id:'warmup-calc',name:'热身计算器',desc:'根据PR自动算热身重量',def:false},
+];
+function renderPlugins(){
+  const en=D.get('plugins',PLUGINS.filter(p=>p.def).map(p=>p.id));
+  document.getElementById('plugin-list').innerHTML=PLUGINS.map(p=>`
+    <div class="plugin-toggle"><div><strong style="font-size:14px">${p.name}</strong><p style="font-size:12px;color:var(--sub)">${p.desc}</p></div>
+    <div class="toggle ${en.includes(p.id)?'on':''}" onclick="togglePlugin('${p.id}',this)"></div></div>`).join('');
+}
+function togglePlugin(id,el){
+  const en=D.get('plugins',PLUGINS.filter(p=>p.def).map(p=>p.id));
+  const i=en.indexOf(id);if(i>-1)en.splice(i,1);else en.push(id);
+  D.set('plugins',en);el.classList.toggle('on');renderPluginPanels();
+}
+function renderPluginPanels(){
+  const en=D.get('plugins',PLUGINS.filter(p=>p.def).map(p=>p.id)),lp=document.getElementById('page-log');
+  lp.querySelectorAll('.plugin-panel').forEach(e=>e.remove());
+  if(en.includes('pr-tracker'))renderPR(lp);
+  if(en.includes('weekly-report'))renderWeek(lp);
+}
+function renderPR(c){
+  const logs=D.get('logs',[]),pr={};
+  logs.forEach(l=>l.exercises.forEach(ex=>{const w=parseFloat(ex.weight)||0;if(!pr[ex.name]||w>pr[ex.name])pr[ex.name]=w}));
+  const e=Object.entries(pr).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  if(!e.length)return;
+  const d=document.createElement('div');d.className='card plugin-panel';
+  d.innerHTML=`<div class="card-header"><h3>🏆 个人记录</h3><span class="badge">PR</span></div>${e.map(([n,w])=>`<div class="ex-row"><span class="ex-name">${n}</span><span style="color:var(--accent);font-weight:700">${w} kg</span></div>`).join('')}`;
+  c.insertBefore(d,document.getElementById('recent-logs'));
+}
+function renderWeek(c){
+  const logs=D.get('logs',[]),now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-now.getDay());start.setHours(0,0,0,0);
+  const wl=logs.filter(l=>new Date(l.date)>=start);if(!wl.length)return;
+  const te=wl.reduce((s,l)=>s+l.exercises.length,0);
+  const d=document.createElement('div');d.className='card plugin-panel';
+  d.innerHTML=`<div class="card-header"><h3>📊 本周总结</h3><span class="badge">${wl.length}天</span></div><div class="stat-grid"><div class="stat-card"><div class="stat-val">${wl.length}</div><div class="stat-label">训练天</div></div><div class="stat-card"><div class="stat-val">${te}</div><div class="stat-label">总动作</div></div></div>`;
+  c.insertBefore(d,document.getElementById('recent-logs'));
+}
+
+// ============ SETTINGS ============
+function saveSettings(){
+  const p = document.getElementById('api-provider').value;
+  D.set('settings',{apiProvider:p,apiKey:document.getElementById('api-key').value.trim(),apiBase:document.getElementById('api-base').value.trim()||PROVIDERS[p].base,apiModel:document.getElementById('api-model').value||PROVIDERS[p].model});
+}
+function loadSettings(){
+  const s=D.get('settings',{}),p=s.apiProvider||'deepseek';
+  document.getElementById('api-provider').value=p;
+  document.getElementById('api-key').value=s.apiKey||'';
+  document.getElementById('api-base').value=s.apiBase||PROVIDERS[p].base;
+  onProviderChange();
+  document.getElementById('api-model').value=s.apiModel||PROVIDERS[p].model;
+}
+
+// ============ DATA I/O ============
+function exportData(){
+  const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('fc_'))data[k]=localStorage.getItem(k)}
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='ironcore-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
+}
+function importData(e){
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=function(){try{const d=JSON.parse(r.result);Object.entries(d).forEach(([k,v])=>localStorage.setItem(k,v));alert('导入成功！刷新中');location.reload()}catch(err){alert('格式错误')}};r.readAsText(f);
+}
+
+// ============ MODALS ============
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',function(e){if(e.target===this){this.classList.remove('show');if(this.id==='plan-modal')editingPlanId=null}}));
+
+// ============ PWA ============
+(function(){
+  const m = {name:'IronCore',short_name:'IronCore',start_url:'/',display:'standalone',background_color:'#000',theme_color:'#000',icons:[{src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#000"/><text x="96" y="120" font-size="90" text-anchor="middle" fill="#4ade80">🦾</text></svg>'),sizes:'192x192',type:'image/svg+xml'}]};
+  document.getElementById('manifest-link').href = URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}));
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js',{scope:'/'});
+})();
+
+// ============ INIT ============
+function init(){
+  const dl=document.createElement('datalist');dl.id='ex-lib';dl.innerHTML=EX_LIB.map(e=>`<option value="${e.name}">`).join('');document.body.appendChild(dl);
+  refreshMotiv();renderPlans();renderMuscleFilter();renderExerciseLibrary();renderLogs();renderTodayStats();renderBodyStats();renderPlugins();renderPluginPanels();loadSettings();
+}
+init();
+</script>
+</body>
+</html>
